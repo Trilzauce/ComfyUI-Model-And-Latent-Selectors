@@ -28,8 +28,29 @@ function sourceLabel(node, input) {
     return output?.label || output?.localized_name || source.title || source.comfyClass || source.type;
 }
 
+function ensureSelectionWidget(node) {
+    const existingWidget = node.widgets?.find((item) => item.name === "selection");
+    if (!existingWidget || existingWidget.type === "combo") {
+        return existingWidget;
+    }
+
+    const widgetIndex = node.widgets.indexOf(existingWidget);
+    const savedValue = existingWidget.value;
+    node.removeWidget(existingWidget);
+    const comboWidget = node.addWidget(
+        "combo",
+        "selection",
+        savedValue ?? inputName(1),
+        null,
+        { values: [inputName(1)] },
+    );
+    node.widgets.splice(node.widgets.indexOf(comboWidget), 1);
+    node.widgets.splice(widgetIndex, 0, comboWidget);
+    return comboWidget;
+}
+
 function updateSelection(node) {
-    const widget = node.widgets?.find((item) => item.name === "selection");
+    const widget = ensureSelectionWidget(node);
     if (!widget) {
         return;
     }
@@ -37,14 +58,16 @@ function updateSelection(node) {
     const connected = latentInputs(node)
         .map((input) => ({ value: input.name.toLowerCase(), label: sourceLabel(node, input) }))
         .filter((item) => item.label);
+    const values = connected.map((item) => item.value);
     const labels = Object.fromEntries(connected.map((item) => [item.value, item.label]));
     const previous = widget.value;
 
-    widget.options.values = labels;
+    widget.options.values = values;
     widget.options.getOptionLabel = (value) => labels[value] || String(value);
     const legacyMatch = typeof previous === "string" ? previous.match(/\(latent_(\d+)\)$/i) : null;
     const legacyValue = legacyMatch ? inputName(Number(legacyMatch[1])) : previous;
-    widget.value = labels[legacyValue] ? legacyValue : Object.keys(labels)[0] || inputName(1);
+    const indexedValue = typeof legacyValue === "number" ? values[legacyValue] : legacyValue;
+    widget.value = values.includes(indexedValue) ? indexedValue : values[0] || inputName(1);
     node.setDirtyCanvas(true, true);
 }
 

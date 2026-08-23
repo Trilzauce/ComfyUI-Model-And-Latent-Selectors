@@ -6,7 +6,7 @@ class LatentImageInputSwitch:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "selection": (["latent_1"], {"default": "latent_1"}),
+                "selection": ("STRING", {"default": "latent_1"}),
             },
             "optional": {
                 "latent_1": ("LATENT",),
@@ -19,6 +19,7 @@ class LatentImageInputSwitch:
     CATEGORY = "latent"
 
     def select_latent(self, selection, **kwargs):
+        selection = str(selection)
         input_match = re.search(r"\(latent_(\d+)\)$", selection)
         input_name = input_match.group(0)[1:-1] if input_match else selection
         selected_latent = kwargs.get(input_name)
