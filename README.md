@@ -1,0 +1,1 @@
+# ComfyUI-Latent-Image-input-Switch
