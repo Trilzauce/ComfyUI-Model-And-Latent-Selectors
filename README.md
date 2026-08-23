@@ -21,6 +21,12 @@ ComfyUI. Search for **Latent Input Selector** in the node menu.
 The output is named `latent_output` and contains the complete latent object from the selected source, including
 its shape and batch metadata.
 
-![alt text](image_1.png)
+## Examples
 
-![alt text](image_2.png)
+Example of using subgraphs as input]
+![Example of using subgraphs as input](/README-images/example_use_of_subgraph.png)
+Example of how the inside of a subgraph can be set up
+![Example of how the inside of a subgraph can be set up](/README-images/example_inside_of_subgraph.png)
+
+Example use of only empty latent image
+![Example use of only empty latent image](/README-images/example_use_of_only_empty_latent_image.png)
