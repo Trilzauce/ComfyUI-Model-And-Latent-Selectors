@@ -17,13 +17,15 @@ function sourceLabel(node, input) {
 
     const links = node.graph?.links;
     const link = links?.get ? links.get(input.link) : links?.[input.link];
-    const sourceId = link?.origin_id ?? link?.originId;
+    const sourceId = Array.isArray(link) ? link[1] : link?.origin_id ?? link?.originId;
+    const sourceSlot = Array.isArray(link) ? link[2] : link?.origin_slot ?? link?.originSlot;
     const source = sourceId === undefined ? null : node.graph.getNodeById(sourceId);
     if (!source) {
         return null;
     }
 
-    return `${source.title || source.comfyClass || source.type} (${input.name})`;
+    const output = source.outputs?.[sourceSlot];
+    return output?.label || output?.localized_name || source.title || source.comfyClass || source.type;
 }
 
 function updateSelection(node) {
@@ -33,13 +35,16 @@ function updateSelection(node) {
     }
 
     const connected = latentInputs(node)
-        .map((input) => ({ value: input.name, label: sourceLabel(node, input) }))
+        .map((input) => ({ value: input.name.toLowerCase(), label: sourceLabel(node, input) }))
         .filter((item) => item.label);
-    const labels = connected.map((item) => item.label);
+    const labels = Object.fromEntries(connected.map((item) => [item.value, item.label]));
     const previous = widget.value;
 
     widget.options.values = labels;
-    widget.value = labels.includes(previous) ? previous : labels[0] || inputName(1);
+    widget.options.getOptionLabel = (value) => labels[value] || String(value);
+    const legacyMatch = typeof previous === "string" ? previous.match(/\(latent_(\d+)\)$/i) : null;
+    const legacyValue = legacyMatch ? inputName(Number(legacyMatch[1])) : previous;
+    widget.value = labels[legacyValue] ? legacyValue : Object.keys(labels)[0] || inputName(1);
     node.setDirtyCanvas(true, true);
 }
 
@@ -59,7 +64,8 @@ function ensureTrailingInput(node) {
         node.removeInput(node.inputs.indexOf(trailing));
     }
 
-    if (node.inputs.at(-1)?.name.toLowerCase() !== inputName(highestIndex)) {
+    highestIndex = Math.max(...latentInputs(node).map((input) => Number(input.name.slice(7))), 0);
+    if (node.inputs.at(-1)?.link !== null) {
         highestIndex += 1;
         node.addInput(inputName(highestIndex), "LATENT");
     }
@@ -97,10 +103,10 @@ app.registerExtension({
         const originalConfigure = nodeType.prototype.onConfigure;
         nodeType.prototype.onConfigure = function () {
             originalConfigure?.apply(this, arguments);
-            const savedInputs = arguments[0]?.inputs || [];
-            for (const savedInput of savedInputs) {
-                if (/^latent_\d+$/i.test(savedInput.name) && !this.inputs.some((input) => input.name === savedInput.name)) {
-                    this.addInput(savedInput.name, "LATENT");
+            let latentIndex = 0;
+            for (const input of this.inputs) {
+                if (/^latent_/i.test(input.name) || input.type === "LATENT") {
+                    input.name = inputName(++latentIndex);
                 }
             }
             ensureTrailingInput(this);
