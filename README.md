@@ -11,6 +11,8 @@ inputs are removed automatically.
 Clone or copy this repository into `ComfyUI/custom_nodes/`, then restart
 ComfyUI. Search for **Latent Input Selector** in the node menu.
 
+See [CHANGELOG.md](CHANGELOG.md) for the `v1.0.0` release details.
+
 ## Usage
 
 1. Add the **Latent Input Selector** node to a workflow.
