@@ -1,7 +1,7 @@
 import re
 
 
-class LatentImageInputSwitch:
+class LatentInputSelector:
     @classmethod
     def INPUT_TYPES(cls):
         return {
@@ -37,9 +37,11 @@ class LatentImageInputSwitch:
 
 
 NODE_CLASS_MAPPINGS = {
-    "LatentImageInputSwitch": LatentImageInputSwitch,
+    "LatentInputSelector": LatentInputSelector,
+    "LatentImageInputSwitch": LatentInputSelector,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
-    "LatentImageInputSwitch": "Latent Image Input Switch",
+    "LatentInputSelector": "Latent Input Selector",
+    "LatentImageInputSwitch": "Latent Input Selector",
 }

@@ -1,6 +1,6 @@
 import { app } from "../../scripts/app.js";
 
-const NODE_NAME = "LatentImageInputSwitch";
+const NODE_NAMES = new Set(["LatentInputSelector", "LatentImageInputSwitch"]);
 
 function latentInputs(node) {
     return node.inputs.filter((input) => /^input_latent_\d+$/i.test(input.name));
@@ -10,12 +10,28 @@ function inputName(index) {
     return `input_latent_${index}`;
 }
 
-function inputIndex(name) {
-    return Number(name.match(/^input_latent_(\d+)$/i)[1]);
+function compactInputs(node) {
+    const inputs = latentInputs(node);
+    const renamed = new Map();
+
+    inputs.forEach((input, index) => {
+        const oldName = input.name.toLowerCase();
+        const newName = inputName(index + 1);
+        renamed.set(oldName, newName);
+        input.name = newName;
+    });
+
+    for (const widgetName of ["selection", "remove_input"]) {
+        const widget = node.widgets?.find((item) => item.name === widgetName);
+        const oldValue = widget?.value?.toLowerCase?.();
+        if (widget && oldValue && renamed.has(oldValue)) {
+            widget.value = renamed.get(oldValue);
+        }
+    }
 }
 
 function sourceLabel(node, input) {
-    if (!input.link) {
+    if (input.link == null) {
         return null;
     }
 
@@ -53,6 +69,25 @@ function ensureSelectionWidget(node) {
     return comboWidget;
 }
 
+function updateRemoval(node) {
+    const widget = node.widgets?.find((item) => item.name === "remove_input");
+    if (!widget) {
+        return;
+    }
+
+    const removable = latentInputs(node).filter(
+        (input) => input.name.toLowerCase() !== inputName(1) && input.link != null,
+    );
+    const values = removable.map((input) => input.name.toLowerCase());
+    const labels = Object.fromEntries(
+        removable.map((input) => [input.name.toLowerCase(), sourceLabel(node, input) || input.name]),
+    );
+    widget.options.values = values;
+    widget.options.getOptionLabel = (value) => labels[value] || String(value);
+    widget.value = values.includes(widget.value) ? widget.value : values[0] || "";
+    widget.disabled = values.length === 0;
+}
+
 function updateSelection(node) {
     const widget = ensureSelectionWidget(node);
     if (!widget) {
@@ -72,17 +107,18 @@ function updateSelection(node) {
     const legacyValue = legacyMatch ? inputName(Number(legacyMatch[1])) : previous;
     const indexedValue = typeof legacyValue === "number" ? values[legacyValue] : legacyValue;
     widget.value = values.includes(indexedValue) ? indexedValue : values[0] || inputName(1);
+    updateRemoval(node);
     node.setDirtyCanvas(true, true);
 }
 
 function ensureTrailingInput(node) {
+    compactInputs(node);
     const inputs = latentInputs(node);
     if (inputs.length === 0) {
         node.addInput(inputName(1), "LATENT");
         return;
     }
 
-    let highestIndex = Math.max(...inputs.map((input) => inputIndex(input.name)));
     while (/^input_latent_\d+$/i.test(node.inputs.at(-1)?.name) && node.inputs.at(-1).link === null) {
         const trailing = node.inputs.at(-1);
         if (latentInputs(node).length <= 1) {
@@ -91,18 +127,16 @@ function ensureTrailingInput(node) {
         node.removeInput(node.inputs.indexOf(trailing));
     }
 
-    highestIndex = Math.max(...latentInputs(node).map((input) => inputIndex(input.name)), 0);
     if (node.inputs.at(-1)?.link !== null) {
-        highestIndex += 1;
-        node.addInput(inputName(highestIndex), "LATENT");
+        node.addInput(inputName(latentInputs(node).length + 1), "LATENT");
     }
 }
 
 app.registerExtension({
-    name: "Comfy.LatentImageInputSwitch",
+    name: "Comfy.LatentInputSelector",
 
     async beforeRegisterNodeDef(nodeType, nodeData) {
-        if (nodeData.name !== NODE_NAME) {
+        if (!NODE_NAMES.has(nodeData.name)) {
             return;
         }
 
@@ -110,11 +144,30 @@ app.registerExtension({
         nodeType.prototype.onNodeCreated = function () {
             originalCreated?.apply(this, arguments);
             this.addWidget("button", "Add latent input", null, () => {
+                compactInputs(this);
                 const inputs = latentInputs(this);
-                const nextIndex = Math.max(...inputs.map((input) => inputIndex(input.name)), 0) + 1;
-                this.addInput(inputName(nextIndex), "LATENT");
+                this.addInput(inputName(inputs.length + 1), "LATENT");
                 updateSelection(this);
                 this.setDirtyCanvas(true, true);
+            });
+            this.addWidget("combo", "remove_input", "", null, { values: [] });
+            this.addWidget("button", "Remove latent input", null, () => {
+                const removeWidget = this.widgets.find((item) => item.name === "remove_input");
+                const inputNameToRemove = removeWidget?.value;
+                if (!inputNameToRemove || inputNameToRemove === inputName(1)) {
+                    return;
+                }
+
+                const inputIndexToRemove = this.findInputSlot(inputNameToRemove);
+                if (inputIndexToRemove > 0) {
+                    if (this.inputs[inputIndexToRemove].link !== null) {
+                        this.disconnectInput(inputIndexToRemove, true);
+                    }
+                    this.removeInput(inputIndexToRemove);
+                    ensureTrailingInput(this);
+                    updateSelection(this);
+                    this.setDirtyCanvas(true, true);
+                }
             });
             ensureTrailingInput(this);
             updateSelection(this);
