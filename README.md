@@ -1,3 +1,4 @@
+
 # ComfyUI Latent Input Selector
 
 Select one of several `LATENT` inputs from a single dropdown. The node starts
@@ -28,18 +29,18 @@ its shape and batch metadata.
 Connect multiple subgraph outputs to the selector. Each connected output is
 available in the dropdown by its configured label.
 
-![Workflow using subgraph outputs](README-images/example_use_of_subgraph.png)
+<img width="1818" height="789" alt="1" src="https://github.com/user-attachments/assets/bd282a56-855f-4db1-8015-f3f0d6904481" />
 
 ### Configuring a Subgraph
 
 Inside the subgraph, expose each latent image as a labeled output. Those labels
 are shown by the selector in the main workflow.
 
-![Subgraph output configuration](README-images/example_inside_of_subgraph.png)
+<img width="823" height="1133" alt="2" src="https://github.com/user-attachments/assets/9409ab58-9a92-4f8d-a954-5c5a530c581d" />
 
 ### Using Direct Latent Connections
 
 The selector can also accept `Empty Latent Image` nodes directly, without a
 subgraph. The node title is used as the dropdown label.
 
-![Workflow using direct Empty Latent Image connections](README-images/example_use_of_only_empty_latent_image.png)
+<img width="1586" height="1005" alt="3" src="https://github.com/user-attachments/assets/b8caaca2-3520-4ade-bab6-82b174039716" />
