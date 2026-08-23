@@ -23,10 +23,23 @@ its shape and batch metadata.
 
 ## Examples
 
-Example of using subgraphs as input]
-![Example of using subgraphs as input](/README-images/example_use_of_subgraph.png)
-Example of how the inside of a subgraph can be set up
-![Example of how the inside of a subgraph can be set up](/README-images/example_inside_of_subgraph.png)
+### Using Subgraph Outputs
 
-Example use of only empty latent image
-![Example use of only empty latent image](/README-images/example_use_of_only_empty_latent_image.png)
+Connect multiple subgraph outputs to the selector. Each connected output is
+available in the dropdown by its configured label.
+
+![Workflow using subgraph outputs](README-images/example_use_of_subgraph.png)
+
+### Configuring a Subgraph
+
+Inside the subgraph, expose each latent image as a labeled output. Those labels
+are shown by the selector in the main workflow.
+
+![Subgraph output configuration](README-images/example_inside_of_subgraph.png)
+
+### Using Direct Latent Connections
+
+The selector can also accept `Empty Latent Image` nodes directly, without a
+subgraph. The node title is used as the dropdown label.
+
+![Workflow using direct Empty Latent Image connections](README-images/example_use_of_only_empty_latent_image.png)
