@@ -45,7 +45,7 @@ function sourceLabel(node, input) {
     }
 
     const output = source.outputs?.[sourceSlot];
-    return output?.label || output?.localized_name || source.title || source.comfyClass || source.type;
+    return output?.label || source.title || source.getTitle?.() || source.comfyClass || source.type;
 }
 
 function ensureSelectionWidget(node) {

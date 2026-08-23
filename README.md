@@ -20,3 +20,7 @@ ComfyUI. Search for **Latent Input Selector** in the node menu.
 
 The output is named `latent_output` and contains the complete latent object from the selected source, including
 its shape and batch metadata.
+
+![alt text](image_1.png)
+
+![alt text](image_2.png)
