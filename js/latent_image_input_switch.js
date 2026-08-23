@@ -3,7 +3,7 @@ import { app } from "../../scripts/app.js";
 const NODE_NAME = "LatentImageInputSwitch";
 
 function latentInputs(node) {
-    return node.inputs.filter((input) => input.name.startsWith("latent_"));
+    return node.inputs.filter((input) => /^latent_\d+$/i.test(input.name));
 }
 
 function inputName(index) {
@@ -15,13 +15,15 @@ function sourceLabel(node, input) {
         return null;
     }
 
-    const link = node.graph?.links?.[input.link];
-    const source = link ? node.graph.getNodeById(link.origin_id) : null;
+    const links = node.graph?.links;
+    const link = links?.get ? links.get(input.link) : links?.[input.link];
+    const sourceId = link?.origin_id ?? link?.originId;
+    const source = sourceId === undefined ? null : node.graph.getNodeById(sourceId);
     if (!source) {
         return null;
     }
 
-    return `${source.title || source.type} (${input.name})`;
+    return `${source.title || source.comfyClass || source.type} (${input.name})`;
 }
 
 function updateSelection(node) {
@@ -48,8 +50,8 @@ function ensureTrailingInput(node) {
         return;
     }
 
-    let highestIndex = Math.max(...inputs.map((input) => Number(input.name.slice(6))));
-    while (node.inputs.at(-1)?.name.startsWith("latent_") && node.inputs.at(-1).link === null) {
+    let highestIndex = Math.max(...inputs.map((input) => Number(input.name.slice(7))));
+    while (/^latent_\d+$/i.test(node.inputs.at(-1)?.name) && node.inputs.at(-1).link === null) {
         const trailing = node.inputs.at(-1);
         if (latentInputs(node).length <= 1) {
             break;
@@ -57,7 +59,7 @@ function ensureTrailingInput(node) {
         node.removeInput(node.inputs.indexOf(trailing));
     }
 
-    if (node.inputs.at(-1)?.name !== inputName(highestIndex)) {
+    if (node.inputs.at(-1)?.name.toLowerCase() !== inputName(highestIndex)) {
         highestIndex += 1;
         node.addInput(inputName(highestIndex), "LATENT");
     }
@@ -76,7 +78,7 @@ app.registerExtension({
             originalCreated?.apply(this, arguments);
             this.addWidget("button", "Add latent input", null, () => {
                 const inputs = latentInputs(this);
-                const nextIndex = Math.max(...inputs.map((input) => Number(input.name.slice(6))), 0) + 1;
+                const nextIndex = Math.max(...inputs.map((input) => Number(input.name.slice(7))), 0) + 1;
                 this.addInput(inputName(nextIndex), "LATENT");
                 updateSelection(this);
                 this.setDirtyCanvas(true, true);
@@ -95,6 +97,19 @@ app.registerExtension({
         const originalConfigure = nodeType.prototype.onConfigure;
         nodeType.prototype.onConfigure = function () {
             originalConfigure?.apply(this, arguments);
+            const savedInputs = arguments[0]?.inputs || [];
+            for (const savedInput of savedInputs) {
+                if (/^latent_\d+$/i.test(savedInput.name) && !this.inputs.some((input) => input.name === savedInput.name)) {
+                    this.addInput(savedInput.name, "LATENT");
+                }
+            }
+            ensureTrailingInput(this);
+            updateSelection(this);
+        };
+
+        const originalAfterConfigured = nodeType.prototype.onAfterGraphConfigured;
+        nodeType.prototype.onAfterGraphConfigured = function () {
+            originalAfterConfigured?.apply(this, arguments);
             ensureTrailingInput(this);
             updateSelection(this);
         };
