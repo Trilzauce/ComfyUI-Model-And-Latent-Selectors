@@ -1,48 +1,56 @@
+# ComfyUI Model and Latent Selectors
 
-# ComfyUI Latent Input Selector
+This repository contains two independent ComfyUI plugins. Install only the
+plugin you need; neither plugin depends on the other.
 
-Select one of several `LATENT` inputs from a single dropdown. The node starts
-with one input and grows automatically when a new latent input is connected.
-Use **Add latent input** when you need another empty socket. Unused trailing
-inputs are removed automatically.
+| Plugin | Purpose | README |
+| --- | --- | --- |
+| Latent Input Selector | Choose from one of several `LATENT` inputs | [ComfyUI-Latent-Input-Selector](./ComfyUI-Latent-Input-Selector/) |
+| Diffusion Model Input Selector | Choose a diffusion `MODEL` and its matching `CLIP` | [ComfyUI-Diffusion-Model-Selector](./ComfyUI-Diffusion-Model-Selector/) |
+
+## Plugins
+
+### Latent Input Selector
+
+The Latent Input Selector provides a dynamic node that exposes several latent
+sockets and sends the selected latent to a single output. It starts with one
+input and adds another socket as connections grow. The node's dropdown uses
+labels from subgraph outputs or the titles of directly connected latent nodes.
+
+Unused trailing inputs are removed automatically. You can add an empty socket
+with **Add latent input**, or select a connected input and use **Remove latent
+input** to disconnect and remove it. The first input cannot be removed.
+
+See the [plugin README](./ComfyUI-Latent-Input-Selector/README.md) for usage
+and examples.
+
+### Diffusion Model Input Selector
+
+The Diffusion Model Input Selector provides a dynamic node for selecting among
+multiple diffusion models. Each model may have an optional, matching CLIP input.
+A shared CLIP can instead supply the CLIP for models that do not have an
+individual CLIP; an individual CLIP takes precedence when both are present.
+
+The node grows as model connections are added, removes unused trailing inputs,
+and supports clearing or restoring all optional individual CLIP sockets.
+
+See the [plugin README](./ComfyUI-Diffusion-Model-Selector/README.md) for usage
+and configuration details.
 
 ## Installation
 
-Clone or copy this repository into `ComfyUI/custom_nodes/`, then restart
-ComfyUI. Search for **Latent Input Selector** in the node menu.
+Clone or download this repository, then copy one or both plugin folders into
+`ComfyUI/custom_nodes/`:
 
-See [RELEASE](https://github.com/Trilzauce/ComfyUI-Latent-Input-Selector/releases) for the `v1.0.0` release details.
+```text
+ComfyUI/custom_nodes/
+├── ComfyUI-Latent-Input-Selector/
+└── ComfyUI-Diffusion-Model-Selector/
+```
 
-## Usage
+For example, copy only `ComfyUI-Latent-Input-Selector/` if you only want latent
+selection. Copy only `ComfyUI-Diffusion-Model-Selector/` if you only want model
+and CLIP selection. Restart ComfyUI after installing or removing a plugin.
 
-1. Add the **Latent Input Selector** node to a workflow.
-2. Connect `Empty Latent Image` nodes to its `input_latent_N` inputs.
-3. Choose the source node from the `selection` dropdown.
-4. Select an added input in `remove_input` and click **Remove latent input** to
-	disconnect and remove it. The first input cannot be removed.
-
-The output is named `latent_output` and contains the complete latent object from the selected source, including
-its shape and batch metadata.
-
-## Examples
-
-### Using Subgraph Outputs
-
-Connect multiple subgraph outputs to the selector. Each connected output is
-available in the dropdown by its configured label.
-
-<img width="1818" height="789" alt="1" src="https://github.com/user-attachments/assets/bd282a56-855f-4db1-8015-f3f0d6904481" />
-
-### Configuring a Subgraph
-
-Inside the subgraph, expose each latent image as a labeled output. Those labels
-are shown by the selector in the main workflow.
-
-<img width="823" height="1133" alt="2" src="https://github.com/user-attachments/assets/9409ab58-9a92-4f8d-a954-5c5a530c581d" />
-
-### Using Direct Latent Connections
-
-The selector can also accept `Empty Latent Image` nodes directly, without a
-subgraph. The node title is used as the dropdown label.
-
-<img width="1586" height="1005" alt="3" src="https://github.com/user-attachments/assets/b8caaca2-3520-4ade-bab6-82b174039716" />
+Do not copy the repository root itself as a ComfyUI custom node; the plugin
+folders are the independently loadable packages.
