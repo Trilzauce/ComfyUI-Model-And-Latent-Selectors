@@ -422,6 +422,12 @@ app.registerExtension({
             }
             this.properties ??= {};
             this.properties.individual_clips_enabled ??= true;
+            updateIndividualClipToggle(this);
+        };
+
+        const originalAfterConfigured = nodeType.prototype.onAfterGraphConfigured;
+        nodeType.prototype.onAfterGraphConfigured = function () {
+            originalAfterConfigured?.apply(this, arguments);
             if (!individualClipsEnabled(this)) {
                 for (let index = this.inputs.length - 1; index >= 0; index -= 1) {
                     if (/^input_clip_\d+$/i.test(this.inputs[index].name)) {
@@ -436,15 +442,6 @@ app.registerExtension({
                     }
                 }
             }
-            ensureTrailingInputs(this);
-            reorderInputs(this);
-            updateIndividualClipToggle(this);
-            updateSelection(this);
-        };
-
-        const originalAfterConfigured = nodeType.prototype.onAfterGraphConfigured;
-        nodeType.prototype.onAfterGraphConfigured = function () {
-            originalAfterConfigured?.apply(this, arguments);
             ensureTrailingInputs(this);
             updateIndividualClipToggle(this);
             updateSelection(this);
